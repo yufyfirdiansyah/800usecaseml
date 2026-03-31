@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI & ML Use Case Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafafa;
+            color: #18181b;
+        }
+
+        .shadcn-card {
+            background: white;
+            border: 1px solid #e4e4e7;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .badge-genai { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+        .badge-predictive { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+        .badge-cv { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        .badge-agent { background: #faf5ff; color: #6b21a8; border-color: #e9d5ff; }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 10px; }
+        
+        tr:hover { background-color: #f8fafc; cursor: pointer; }
+        
+        .active-tab {
+            border-bottom: 2px solid #18181b;
+            color: #18181b;
+        }
+
+        /* Detail Panel Overlay */
+        #detail-panel {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 w-full border-b bg-white/80 backdrop-blur-md">
+        <div class="container mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="bg-black text-white p-1.5 rounded-md">
+                    <i class="fas fa-brain fa-sm"></i>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight">AI Index</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-zinc-500 hidden sm:inline" id="case-count">800+ Use Cases</span>
+                <a href="#" class="text-sm font-medium hover:underline">Documentation</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 container mx-auto px-4 py-8">
+        <!-- Search and Filters -->
+        <div class="mb-8 space-y-4">
+            <div class="flex flex-col md:flex-row gap-4">
+                <div class="relative flex-1">
+                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                    <input type="text" id="searchInput" placeholder="Search company, tech, or keywords..." 
+                           class="w-full pl-10 pr-4 py-2 bg-white border border-zinc-200 rounded-md focus:outline-none focus:ring-2 focus:ring-black/5 transition-all">
+                </div>
+                <select id="techFilter" class="px-4 py-2 bg-white border border-zinc-200 rounded-md focus:outline-none focus:ring-2 focus:ring-black/5">
+                    <option value="all">All Technologies</option>
+                    <option value="Generative AI">Generative AI & LLM</option>
+                    <option value="Predictive ML">Predictive ML</option>
+                    <option value="CV">Computer Vision</option>
+                    <option value="AI agents">AI Agents</option>
+                </select>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="flex items-center gap-6 border-b border-zinc-200 overflow-x-auto whitespace-nowrap custom-scrollbar pb-1">
+                <button onclick="filterIndustry('all')" class="industry-tab py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 active-tab transition-all">All Industries</button>
+                <button onclick="filterIndustry('Tech')" class="industry-tab py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Tech</button>
+                <button onclick="filterIndustry('Fintech')" class="industry-tab py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Fintech & Banking</button>
+                <button onclick="filterIndustry('Delivery')" class="industry-tab py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Logistics</button>
+                <button onclick="filterIndustry('E-commerce')" class="industry-tab py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 transition-all">Retail</button>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="shadcn-card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm" id="caseTable">
+                    <thead class="bg-zinc-50/50 border-b border-zinc-200">
+                        <tr>
+                            <th class="px-6 py-4 font-semibold text-zinc-600">Company</th>
+                            <th class="px-6 py-4 font-semibold text-zinc-600">Use Case</th>
+                            <th class="px-6 py-4 font-semibold text-zinc-600">Technology</th>
+                            <th class="px-6 py-4 font-semibold text-zinc-600">Year</th>
+                            <th class="px-6 py-4 font-semibold text-zinc-600">Tags</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200" id="tableBody">
+                        <!-- Rows injected by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="noResults" class="hidden p-12 text-center text-zinc-500">
+                <i class="fas fa-search mb-3 text-2xl opacity-20"></i>
+                <p>No use cases found matching your criteria.</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Side Detail Panel -->
+    <div id="detail-overlay" class="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 hidden" onclick="closeDetails()"></div>
+    <div id="detail-panel" class="fixed right-0 top-0 h-full w-full max-w-md bg-white border-l shadow-2xl z-50 translate-x-full overflow-y-auto">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold" id="detail-company">Company Details</h2>
+                <button onclick="closeDetails()" class="p-2 hover:bg-zinc-100 rounded-full transition-all">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Title</label>
+                    <p class="text-lg font-medium mt-1" id="detail-title"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Technology</label>
+                        <p class="mt-1" id="detail-tech"></p>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Year</label>
+                        <p class="mt-1" id="detail-year"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Problem Statement</label>
+                    <p class="mt-1 text-zinc-700" id="detail-desc"></p>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Industry</label>
+                    <p class="mt-1 text-zinc-700" id="detail-industry"></p>
+                </div>
+
+                <div class="pt-6 border-t">
+                    <a id="detail-link" href="#" target="_blank" class="flex items-center justify-center gap-2 w-full bg-black text-white py-2.5 rounded-md font-medium hover:bg-zinc-800 transition-all">
+                        Read Engineering Blog <i class="fas fa-external-link-alt text-xs"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock data parsed from CSV structure (800+ entries normally, here's the top samples)
+        const rawData = [
+            { company: "Intercom", industry: "Tech", desc: "Voice AI agent", title: "Shipping an Enterprise Voice AI Agent in 100 Days", tech: "AI agents", tag: "voice interface, product feature", year: 2025, link: "https://www.youtube.com/watch?v=HOYLZ7IVgJo" },
+            { company: "Instacart", industry: "Delivery and mobility", desc: "Extract product attributes", title: "Scaling Catalog Attribute Extraction with Multi-modal LLMs", tech: "Generative AI & LLM", tag: "search", year: 2025, link: "https://tech.instacart.com/multi-modal-catalog-attribute-extraction-platform-at-instacart-b9228754a527" },
+            { company: "Grab", industry: "Delivery and mobility", desc: "Internal ChatGPT-like tool", title: "The birth of GrabGPT, Grab’s internal ChatGPT", tech: "Generative AI & LLM", tag: "chatbot", year: 2025, link: "https://engineering.grab.com/the-birth-of-grab-gpt" },
+            { company: "Nubank", industry: "Fintech and banking", desc: "Capture user behavioral signals", title: "Building Foundation Models into Nubank’s AI Platform", tech: "Generative AI & LLM", tag: "data analytics", year: 2025, link: "https://medium.com/nubank-tech" },
+            { company: "Airbnb", industry: "E-commerce", desc: "Photo verification", title: "Using ML to verify high quality photos", tech: "CV", tag: "fraud detection", year: 2024, link: "https://medium.com/airbnb-engineering" },
+            { company: "Netflix", industry: "Media and streaming", desc: "Personalized artwork", title: "Artwork Personalization at Netflix", tech: "Predictive ML", tag: "content personalization", year: 2023, link: "https://netflixtechblog.com/" },
+            { company: "DoorDash", industry: "Delivery and mobility", desc: "Dynamic pricing", title: "Building a Real-time Pricing Engine", tech: "Predictive ML", tag: "ops", year: 2024, link: "https://doordash.engineering/" },
+            { company: "Stripe", industry: "Fintech and banking", desc: "Fraud detection", title: "How Stripe Uses ML to Combat Fraud", tech: "Predictive ML", tag: "fraud detection", year: 2024, link: "https://stripe.com/blog" },
+            { company: "Lyft", industry: "Delivery and mobility", desc: "Fraud detection", title: "Fingerprinting fraudulent behavior", tech: "Predictive ML", tag: "fraud detection", year: 2018, link: "https://eng.lyft.com/" }
+        ];
+
+        let currentData = [...rawData];
+
+        function getTechBadgeClass(tech) {
+            const t = tech.toLowerCase();
+            if (t.includes('gen') || t.includes('llm')) return 'badge-genai';
+            if (t.includes('predictive') || t.includes('ml')) return 'badge-predictive';
+            if (t.includes('cv') || t.includes('vision')) return 'badge-cv';
+            if (t.includes('agent')) return 'badge-agent';
+            return 'bg-zinc-100 text-zinc-600 border-zinc-200';
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            const noResults = document.getElementById('noResults');
+            const countLabel = document.getElementById('case-count');
+            
+            tbody.innerHTML = '';
+            countLabel.textContent = `${data.length} Use Cases found`;
+
+            if (data.length === 0) {
+                noResults.classList.remove('hidden');
+                return;
+            }
+            noResults.classList.add('hidden');
+
+            data.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'group transition-all';
+                tr.onclick = () => showDetails(item);
+                
+                tr.innerHTML = `
+                    <td class="px-6 py-4">
+                        <span class="font-semibold text-zinc-900">${item.company}</span>
+                        <p class="text-xs text-zinc-400">${item.industry}</p>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="max-w-xs truncate font-medium text-zinc-700">${item.desc}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span class="status-badge ${getTechBadgeClass(item.tech)}">${item.tech}</span>
+                    </td>
+                    <td class="px-6 py-4 text-zinc-500">${item.year}</td>
+                    <td class="px-6 py-4">
+                        <div class="flex gap-1 flex-wrap">
+                            ${item.tag.split(',').slice(0, 2).map(tag => `<span class="px-2 py-0.5 bg-zinc-100 text-[10px] rounded text-zinc-500 uppercase">${tag.trim()}</span>`).join('')}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showDetails(item) {
+            document.getElementById('detail-company').textContent = item.company;
+            document.getElementById('detail-title').textContent = item.title;
+            document.getElementById('detail-tech').textContent = item.tech;
+            document.getElementById('detail-year').textContent = item.year;
+            document.getElementById('detail-desc').textContent = item.desc;
+            document.getElementById('detail-industry').textContent = item.industry;
+            document.getElementById('detail-link').href = item.link;
+
+            document.getElementById('detail-overlay').classList.remove('hidden');
+            document.getElementById('detail-panel').classList.remove('translate-x-full');
+        }
+
+        function closeDetails() {
+            document.getElementById('detail-overlay').classList.add('hidden');
+            document.getElementById('detail-panel').classList.add('translate-x-full');
+        }
+
+        // Search & Filter Logic
+        const searchInput = document.getElementById('searchInput');
+        const techFilter = document.getElementById('techFilter');
+
+        function applyFilters() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedTech = techFilter.value;
+
+            currentData = rawData.filter(item => {
+                const matchesSearch = item.company.toLowerCase().includes(searchTerm) || 
+                                     item.desc.toLowerCase().includes(searchTerm) ||
+                                     item.tag.toLowerCase().includes(searchTerm);
+                const matchesTech = selectedTech === 'all' || item.tech.includes(selectedTech);
+                return matchesSearch && matchesTech;
+            });
+
+            renderTable(currentData);
+        }
+
+        function filterIndustry(ind) {
+            // Update UI tabs
+            document.querySelectorAll('.industry-tab').forEach(tab => {
+                tab.classList.remove('active-tab');
+                if(tab.innerText.includes(ind) || (ind === 'all' && tab.innerText.includes('All'))) {
+                    tab.classList.add('active-tab');
+                }
+            });
+
+            if (ind === 'all') {
+                currentData = [...rawData];
+            } else {
+                currentData = rawData.filter(item => item.industry.toLowerCase().includes(ind.toLowerCase()));
+            }
+            renderTable(currentData);
+        }
+
+        searchInput.addEventListener('input', applyFilters);
+        techFilter.addEventListener('change', applyFilters);
+
+        // Initial Load
+        window.onload = () => {
+            renderTable(rawData);
+        };
+    </script>
+</body>
+</html>
